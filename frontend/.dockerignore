@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+coverage
+playwright-report
+test-results
+e2e
+tests
+.env
+.env.*
+!.env.example
+*.log
+Dockerfile
+.dockerignore
+playwright.config.ts
+jest.config.mjs
+jest.setup.ts

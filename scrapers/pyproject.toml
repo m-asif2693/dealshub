@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dealshub-scrapers"
+version = "0.1.0"
+description = "DealsHub data-collection workers: authorized sources only, validated with Pydantic."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.16,<3",
+  "httpx>=0.28,<1",
+  "beautifulsoup4>=4.15,<5",
+  "playwright>=1.65,<2",
+  # IANA time zones for zoneinfo on systems without a zone database (Windows, slim images).
+  "tzdata>=2025.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.2", "ruff>=0.17"]
+
+[tool.setuptools.packages.find]
+include = ["core*", "models*", "normalizers*", "services*", "sources*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]

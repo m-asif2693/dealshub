@@ -1,0 +1,150 @@
+# DealsHub local environment.
+#
+#   Infrastructure only (run the apps with npm on your machine):
+#     docker compose up -d redis            # + mongo if you have no local MongoDB
+#
+#   Full stack in containers (API, worker, web, one-off DB setup):
+#     cp .env.example .env                  # then set INTERNAL_API_KEY and JWT_ACCESS_SECRET
+#     docker compose --profile app up --build
+#     # first staff account (prompts for the password):
+#     docker compose --profile app run --rm -it backend node dist/cli/admin-create.js --email you@example.com --name "Your Name"
+#
+# Host ports are configurable in .env (MONGO_HOST_PORT, REDIS_HOST_PORT, API_HOST_PORT, WEB_HOST_PORT).
+name: dealshub
+
+x-backend-environment: &backend-environment
+  NODE_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  MONGODB_URI: mongodb://mongo:27017/dealshub
+  REDIS_URL: redis://redis:6379
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:-}  # required; the API refuses to start without it
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-}  # required; signs access tokens
+  # Credential of the collectors; data collection is switched off while it is empty.
+  COLLECTOR_API_TOKEN: ${COLLECTOR_API_TOKEN:-}
+  STORAGE_DRIVER: local
+  LOCAL_STORAGE_DIR: /app/uploads
+  FRONTEND_URL: http://localhost:${WEB_HOST_PORT:-3000}
+  # Requests arrive from the web container over the private Docker network.
+  TRUST_PROXY: uniquelocal
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    ports:
+      - "${MONGO_HOST_PORT:-27017}:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_HOST_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # One-off: create indexes and seed reference data, then exit.
+  db-setup:
+    profiles: ["app"]
+    build:
+      context: ./backend
+      args:
+        APP_VERSION: ${APP_VERSION:-local}
+    image: dealshub-backend:${APP_VERSION:-local}
+    environment: *backend-environment
+    command: ["sh", "-c", "node dist/database/sync-indexes.js && node dist/database/seeds/seed.js"]
+    depends_on:
+      mongo:
+        condition: service_healthy
+    restart: "no"
+
+  backend:
+    profiles: ["app"]
+    image: dealshub-backend:${APP_VERSION:-local}
+    environment: *backend-environment
+    init: true
+    ports:
+      - "${API_HOST_PORT:-4000}:4000"
+    volumes:
+      # Uploaded retailer logos (STORAGE_DRIVER=local). Use S3 when running several API instances.
+      - uploads-data:/app/uploads
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    profiles: ["app"]
+    image: dealshub-backend:${APP_VERSION:-local}
+    environment: *backend-environment
+    init: true
+    command: ["node", "dist/jobs/worker.js"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db-setup:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    profiles: ["app"]
+    build:
+      context: ./frontend
+      args:
+        API_INTERNAL_URL: http://backend:4000
+        SITE_URL: ${SITE_URL:-http://localhost:3000}
+    image: dealshub-frontend:${APP_VERSION:-local}
+    environment:
+      API_INTERNAL_URL: http://backend:4000
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-}  # required; the API refuses to start without it
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+      # Browsers reach this container directly (no load balancer): Next.js records the socket
+      # address itself, so the right-most X-Forwarded-For entry is the visitor.
+      CLIENT_IP_PROXY_HOPS: ${CLIENT_IP_PROXY_HOPS:-1}
+    init: true
+    ports:
+      - "${WEB_HOST_PORT:-3000}:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Data collection (Phase 5): asks the API for queued runs of approved sources and performs
+  # them. It only reaches sources whose permission record is approved in the admin.
+  scrapers:
+    profiles: ["scrapers"]
+    build:
+      context: ./scrapers
+    environment:
+      BACKEND_API_URL: http://backend:4000
+      SCRAPER_API_TOKEN: ${COLLECTOR_API_TOKEN:-}
+      LOG_LEVEL: INFO
+      # Identify the collector honestly; set your contact page.
+      USER_AGENT: ${COLLECTOR_USER_AGENT:-DealsHubBot/0.1 (+https://dealshub.example/bot)}
+    init: true
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+  redis-data:
+  uploads-data:

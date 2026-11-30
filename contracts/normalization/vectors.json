@@ -1,0 +1,68 @@
+{
+  "description": "Shared test vectors for product normalisation. The API (backend/src/modules/catalogue/normalization) and the collectors (scrapers/normalizers) must produce exactly these results. Change both implementations together.",
+  "version": 1,
+  "fold": [
+    { "input": "Crème Fraîche™ & Co.", "output": "creme fraiche and co" },
+    { "input": "President's Choice®", "output": "presidents choice" },
+    { "input": "16 fl. oz.", "output": "16 fl oz" },
+    { "input": "3,25 % M.F.", "output": "3.25% m f" },
+    { "input": "6 × 355 mL", "output": "6 x 355 ml" },
+    { "input": "Coca-Cola", "output": "coca cola" },
+    { "input": "  Lay’s  Classic  ", "output": "lays classic" },
+    { "input": "1.5 kg.", "output": "1.5 kg" }
+  ],
+  "tokenize": [
+    { "input": "natrel 2% milk 2l", "output": ["natrel", "2%", "milk", "2", "l"] },
+    { "input": "omega 3 eggs", "output": ["omega", "3", "eggs"] }
+  ],
+  "brandKeys": [
+    { "input": "President's Choice®", "output": "presidents choice" },
+    { "input": "Coca-Cola", "output": "coca cola" },
+    { "input": "Lay's", "output": "lays" },
+    { "input": "M&M's", "output": "m and ms" },
+    { "input": "   ", "output": null }
+  ],
+  "barcodes": [
+    { "input": "036000291452", "ok": true, "code": "036000291452", "format": "UPC-A", "gtin": "00036000291452" },
+    { "input": "0 36000 29145 2", "ok": true, "code": "036000291452", "format": "UPC-A", "gtin": "00036000291452" },
+    { "input": "0036000291452", "ok": true, "code": "0036000291452", "format": "EAN-13", "gtin": "00036000291452" },
+    { "input": "4006381333931", "ok": true, "code": "4006381333931", "format": "EAN-13", "gtin": "04006381333931" },
+    { "input": "01234565", "ok": true, "code": "01234565", "format": "UPC-E", "gtin": "00012345000065" },
+    { "input": "96385074", "ok": true, "code": "96385074", "format": "EAN-8", "gtin": "00000096385074" },
+    { "input": "10036000291459", "ok": true, "code": "10036000291459", "format": "GTIN-14", "gtin": "10036000291459" },
+    { "input": "036000291453", "ok": false, "problem": "check_digit" },
+    { "input": "12345", "ok": false, "problem": "length" },
+    { "input": "ABC123456789", "ok": false, "problem": "not_digits" },
+    { "input": "", "ok": false, "problem": "empty" },
+    { "input": "212345678909", "ok": false, "problem": "restricted" }
+  ],
+  "sizes": [
+    { "input": "2L", "ok": true, "packCount": 1, "quantity": 2, "unit": "l", "netValue": 2000, "netUnit": "ml", "display": "2 L" },
+    { "input": "2 litres", "ok": true, "packCount": 1, "quantity": 2, "unit": "l", "netValue": 2000, "netUnit": "ml", "display": "2 L" },
+    { "input": "1,5 kg", "ok": true, "packCount": 1, "quantity": 1.5, "unit": "kg", "netValue": 1500, "netUnit": "g", "display": "1.5 kg" },
+    { "input": "750g", "ok": true, "packCount": 1, "quantity": 750, "unit": "g", "netValue": 750, "netUnit": "g", "display": "750 g" },
+    { "input": "6 x 355 mL", "ok": true, "packCount": 6, "quantity": 355, "unit": "ml", "netValue": 2130, "netUnit": "ml", "display": "6 × 355 mL" },
+    { "input": "12x355ml", "ok": true, "packCount": 12, "quantity": 355, "unit": "ml", "netValue": 4260, "netUnit": "ml", "display": "12 × 355 mL" },
+    { "input": "355 mL x 12", "ok": true, "packCount": 12, "quantity": 355, "unit": "ml", "netValue": 4260, "netUnit": "ml", "display": "12 × 355 mL" },
+    { "input": "6 pack 355 mL", "ok": true, "packCount": 6, "quantity": 355, "unit": "ml", "netValue": 2130, "netUnit": "ml", "display": "6 × 355 mL" },
+    { "input": "225 g 12 pack", "ok": true, "packCount": 12, "quantity": 225, "unit": "g", "netValue": 2700, "netUnit": "g", "display": "12 × 225 g" },
+    { "input": "16 fl. oz.", "ok": true, "packCount": 1, "quantity": 16, "unit": "fl_oz", "netValue": 473.176, "netUnit": "ml", "display": "16 fl oz" },
+    { "input": "1 lb", "ok": true, "packCount": 1, "quantity": 1, "unit": "lb", "netValue": 453.592, "netUnit": "g", "display": "1 lb" },
+    { "input": "1/2 gal", "ok": true, "packCount": 1, "quantity": 0.5, "unit": "gal", "netValue": 1892.706, "netUnit": "ml", "display": "0.5 gal" },
+    { "input": "dozen", "ok": true, "packCount": 1, "quantity": 12, "unit": "each", "netValue": 12, "netUnit": "each", "display": "12 ct" },
+    { "input": "2 dozen", "ok": true, "packCount": 1, "quantity": 24, "unit": "each", "netValue": 24, "netUnit": "each", "display": "24 ct" },
+    { "input": "12 ct", "ok": true, "packCount": 1, "quantity": 12, "unit": "each", "netValue": 12, "netUnit": "each", "display": "12 ct" },
+    { "input": "0 g", "ok": false, "problem": "zero" },
+    { "input": "200 kg", "ok": false, "problem": "too_large" },
+    { "input": "large", "ok": false, "problem": "format" },
+    { "input": "2 L milk", "ok": false, "problem": "format" },
+    { "input": "", "ok": false, "problem": "empty" }
+  ],
+  "extractSize": [
+    { "input": "Dairy Milk 2 Litres", "display": "2 L", "rest": "dairy milk" },
+    { "input": "Natrel 2% Milk 2L", "display": "2 L", "rest": "natrel 2% milk" },
+    { "input": "Coca-Cola 12 x 355 mL", "display": "12 × 355 mL", "rest": "coca cola" },
+    { "input": "Omega 3 Large Eggs 12 ct", "display": "12 ct", "rest": "omega 3 large eggs" },
+    { "input": "Bananas", "display": null, "rest": null }
+  ]
+}
